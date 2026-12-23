@@ -1,72 +1,81 @@
 @import "tailwindcss";
 
+/* 配色は ohatwikeeper.com と同じ */
 :root {
-  --background: #fafafa;
-  --foreground: #18181b;
+  --background: #f7f7f4;
+  --foreground: #141416;
   --card: #ffffff;
-  --card-foreground: #18181b;
-  --border: #e4e4e7;
-  --primary: #2563eb;
+  --muted: #ecece8;
+  --border: #dcdcd5;
+  --border-strong: #c4c4bc;
+  --secondary: #484852;
+  --tertiary: #6e6e78;
+  /* ライトは小さな文字でも読めるよう hover 側の色を使う */
+  --primary: #17709c;
   --primary-foreground: #ffffff;
-  --secondary: #71717a;
-  --muted: #f4f4f5;
-  --accent: #eff4ff;
-  --ring: #2563eb;
-  --radius: 1rem;
+  --danger: #c4301d;
+  color-scheme: light;
 }
 
 [data-theme='dark'] {
-  --background: #101418;
-  --foreground: #e2e8f0;
-  --card: #1a2026;
-  --card-foreground: #e2e8f0;
-  --border: #38414a;
-  --primary: #38bdf8;
-  --primary-foreground: #101418;
-  --secondary: #94a3b8;
-  --muted: #2c343c;
-  --accent: rgba(56, 189, 248, 0.12);
+  --background: #0a0a0b;
+  --foreground: #f3f3ef;
+  --card: #151518;
+  --muted: #1a1a1d;
+  --border: #26262b;
+  --border-strong: #3a3a41;
+  --secondary: #a5a5b0;
+  --tertiary: #80808c;
+  --primary: #6dcbf7;
+  --primary-foreground: #0b0d02;
+  --danger: #ff5d4a;
+  color-scheme: dark;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
+  --color-muted: var(--muted);
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-secondary: var(--secondary);
+  --color-tertiary: var(--tertiary);
   --color-primary: var(--primary);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-danger: var(--danger);
+  --font-sans: var(--font-geist-sans), var(--font-noto-sans-jp), system-ui, sans-serif;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), 'Inter', 'Noto Sans JP', system-ui, -apple-system, sans-serif;
+  font-family: var(--font-geist-sans), var(--font-noto-sans-jp), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
-}
-
-::-webkit-scrollbar {
-  height: 8px;
-  width: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: var(--background);
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb {
-  background: var(--border);
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: var(--secondary);
 }
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--border) var(--background);
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+/* テーマ切り替えのアイコンは CSS で出し分ける(SSR とずれないように) */
+[data-theme='light'] .when-dark,
+:root:not([data-theme='light']) .when-light {
+  display: none;
 }
 
 /* ===== ダークモード切替アニメーション (View Transition 円形展開) ===== */
@@ -82,16 +91,13 @@ body {
   z-index: 2;
 }
 
-@layer components {
-  .glass {
-    background: rgba(255, 255, 255, 0.72);
-    backdrop-filter: blur(16px) saturate(160%);
-    -webkit-backdrop-filter: blur(16px) saturate(160%);
-    border: 1px solid rgba(0, 0, 0, 0.06);
-  }
-
-  [data-theme='dark'] .glass {
-    background: rgba(10, 10, 12, 0.72);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
