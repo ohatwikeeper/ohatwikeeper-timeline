@@ -1,22 +1,22 @@
 'use client';
 
-import { useState, useEffect, useRef, Suspense, useMemo } from 'react';
+import { useState, useEffect, useRef, Suspense } from 'react';
 import useSWRInfinite from 'swr/infinite';
 import { useSearchParams, useRouter, useParams, usePathname } from 'next/navigation';
-import Link from 'next/link';
 import { motion, AnimatePresence } from 'motion/react';
-import {
-  HelpCircle, ChevronLeft, ChevronRight, Heart, Repeat,
-  Users, MessageSquare, Calendar, ArrowUp, Loader2,
-} from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { ChevronLeft, ChevronRight, ChevronDown, ArrowUp } from 'lucide-react';
 import { format, addDays, subDays, parseISO, isValid } from 'date-fns';
 import { ja } from 'date-fns/locale';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
-import { PostCard } from '@/components/PostCard';
+import { PostList } from '@/components/PostList';
+import { EmptyState, PostSkeleton } from '@/components/States';
+import { Stats } from '@/components/Stats';
+import { InfoDialog } from '@/components/InfoDialog';
+import { fetcher } from '@/lib/fetcher';
 
-const fetcher = (url: string) => fetch(url).then(r => r.json());
+const dateNavButton =
+  'inline-flex size-10 items-center justify-center rounded-[10px] border border-border-strong transition-colors hover:bg-muted active:bg-border disabled:opacity-40';
 
 function TimelineContent() {
   const searchParams = useSearchParams();
@@ -37,8 +37,6 @@ function TimelineContent() {
     return new Date(now.getFullYear(), now.getMonth(), now.getDate());
   });
 
-  // Track if we are currently transitioning to a new date
-  const [isTransitioning, setIsTransitioning] = useState(false);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -61,7 +59,6 @@ function TimelineContent() {
   const handleDateChange = (newDate: Date) => {
     if (format(newDate, 'yyyy-MM-dd') === format(date, 'yyyy-MM-dd')) return;
     
-    setIsTransitioning(true);
     setDate(newDate);
     const path = `/${format(newDate, 'yyyy/MM/dd')}`;
     
@@ -72,12 +69,6 @@ function TimelineContent() {
     
     // Then trigger router.push for Next.js internal transition
     router.push(path, { scroll: false });
-    
-    // If the data is already in cache or local, transition ends quickly.
-    // We let SWR's isLoading handle the definitive loading state, 
-    // but we can clear the transition state immediately as we've already 
-    // updated the local 'date' state which drives the SWR key.
-    setIsTransitioning(false);
   };
 
   const dateStr = format(date, 'yyyy-MM-dd');
@@ -96,249 +87,138 @@ function TimelineContent() {
 
   const [showInfo, setShowInfo] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
-  
+  const pickerRef = useRef<HTMLInputElement>(null);
+
   const getKey = (pageIndex: number, previousPageData: any) => {
     if (previousPageData && !previousPageData.records.length) return null;
     return `/api/timeline?date=${dateStr}&offset=${pageIndex * 15}`;
   };
 
-  const { data, size, setSize, error, isLoading } = useSWRInfinite(getKey, fetcher);
-  
-  const allRecords = data ? data.flatMap(p => p.records) : [];
-  const stats = data?.[0]?.stats || null;
-  const isLoadingMore = isLoading || isTransitioning || (size > 0 && data && typeof data[size - 1] === "undefined");
-  const isReachingEnd = data && data[data.length - 1]?.records.length < 15;
+  const feed = useSWRInfinite(getKey, fetcher);
+  const stats = feed.data?.[0]?.stats;
+  // 読み込み中と失敗は「0件」と区別して — を出す
+  const statValue = (v: unknown) => (feed.data ? Number(v || 0) : null);
+  const isToday = mounted && dateStr === format(new Date(), 'yyyy-MM-dd');
+
+  const openPicker = () => {
+    const el = pickerRef.current;
+    if (!el) return;
+    try {
+      el.showPicker();
+    } catch {
+      el.click();
+    }
+  };
 
   useEffect(() => {
-    const handleScroll = () => {
-      setShowBackToTop(window.scrollY > 400);
-    };
-    window.addEventListener('scroll', handleScroll);
+    const handleScroll = () => setShowBackToTop(window.scrollY > 400);
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // Infinite scroll logic
-  const observerTarget = useRef(null);
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      entries => {
-        if (entries[0].isIntersecting && !isLoadingMore && !isReachingEnd) {
-          setSize(size + 1);
-        }
-      },
-      { threshold: 1.0 }
-    );
-
-    if (observerTarget.current) {
-      observer.observe(observerTarget.current);
-    }
-
-    return () => observer.disconnect();
-  }, [size, setSize, isLoadingMore, isReachingEnd]);
-
   return (
-    <div className="min-h-screen bg-background text-foreground transition-colors duration-300">
+    <div className="min-h-screen bg-background text-foreground">
       <Header onShowInfo={() => setShowInfo(true)} />
 
-      <main className="max-w-4xl mx-auto p-4 md:p-8 space-y-5">
-        {/* Date Selector */}
-        <motion.div
-          initial={{ opacity: 0, y: -8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35 }}
-          className="flex flex-col items-center gap-3"
-        >
-          <div className="flex items-center gap-6 bg-card border border-border rounded-xl p-2">
-            <motion.button
-              whileTap={{ scale: 0.92 }}
-              onClick={() => handleDateChange(subDays(date, 1))}
-              className="p-3 hover:bg-muted rounded-lg transition-colors shrink-0"
+      <main className="mx-auto max-w-3xl px-4 pt-5">
+        <div className="flex items-end justify-between gap-2 pb-4">
+          <div className="relative min-w-0">
+            <p className="text-xs leading-4 text-tertiary tabular-nums">{mounted ? format(date, 'yyyy年') : '\u00a0'}</p>
+            <h1 className="text-2xl font-bold leading-10 tracking-tight">
+              <button
+                type="button"
+                onClick={openPicker}
+                disabled={!mounted}
+                className="-mx-1.5 inline-flex h-10 items-center gap-1 whitespace-nowrap rounded-lg pl-1.5 pr-0.5 transition-colors hover:bg-muted active:bg-border"
+              >
+                {mounted ? format(date, 'M月d日(E)', { locale: ja }) : '--月--日'}
+                <ChevronDown className="size-4 -translate-y-px text-tertiary" aria-hidden />
+                <span className="sr-only">日付を選ぶ</span>
+              </button>
+            </h1>
+            <input
+              ref={pickerRef}
+              type="date"
+              tabIndex={-1}
+              aria-hidden
+              value={mounted ? dateStr : ''}
               disabled={!mounted}
-            >
-              <ChevronLeft className="w-6 h-6" />
-            </motion.button>
-            <div 
-              key={mounted ? "mounted" : "unmounted"}
-              className="flex flex-col items-center px-4 relative group hover:opacity-80 transition-opacity cursor-pointer flex-1 min-w-[120px]"
-              onClick={() => {
-                const el = document.getElementById('timeline-date-picker') as HTMLInputElement;
-                if (el) {
-                  try {
-                    if (typeof el.showPicker === 'function') {
-                      el.showPicker();
-                    } else {
-                      el.click(); // Trigger native picker via click fallback
-                    }
-                  } catch (e) {
-                    el.click();
-                  }
+              onChange={(e) => {
+                if (e.target.value) {
+                  const parsed = parseISO(e.target.value);
+                  if (isValid(parsed)) handleDateChange(parsed);
                 }
               }}
-            >
-              <input 
-                id="timeline-date-picker"
-                type="date"
-                value={mounted ? dateStr : ''}
-                disabled={!mounted}
-                onChange={(e) => {
-                  if (e.target.value) {
-                    const parsed = parseISO(e.target.value);
-                    if (isValid(parsed)) {
-                       handleDateChange(parsed);
-                    }
-                  }
-                }}
-                className="absolute w-full h-full opacity-0 cursor-pointer -z-0"
-              />
-              <span className="text-sm font-bold text-secondary uppercase tracking-widest leading-tight">
-                {mounted ? format(date, 'yyyy') : '----'}
-              </span>
-              <span className="text-2xl font-black leading-tight whitespace-nowrap">
-                {mounted ? format(date, 'MM / dd') : '-- / --'}
-              </span>
-            </div>
-            <motion.button
-              whileTap={{ scale: 0.92 }}
-              onClick={() => handleDateChange(addDays(date, 1))}
-              className="p-3 hover:bg-muted rounded-lg transition-colors shrink-0"
-              disabled={!mounted}
-            >
-              <ChevronRight className="w-6 h-6" />
-            </motion.button>
+              className="pointer-events-none absolute bottom-0 left-0 h-px w-full opacity-0"
+            />
           </div>
-          <button
-            onClick={() => handleDateChange(new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()))}
-            className="text-xs font-bold text-secondary hover:text-primary transition-colors underline underline-offset-4"
-          >
-            今日に戻る
-          </button>
-        </motion.div>
-
-        {/* Stats */}
-        <div className="grid grid-cols-4 gap-2">
-          {[
-            { label: 'Posts', value: stats?.total_tweets || 0, icon: MessageSquare, color: 'text-blue-500' },
-            { label: 'Users', value: stats?.total_users || 0, icon: Users, color: 'text-indigo-500' },
-            { label: 'Likes', value: stats?.total_likes || 0, icon: Heart, color: 'text-rose-500' },
-            { label: 'Reposts', value: stats?.total_reposts || 0, icon: Repeat, color: 'text-emerald-500' },
-          ].map((stat, i) => (
-            <motion.div
-              key={stat.label}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3, delay: i * 0.04 }}
-              className="bg-card border border-border p-3 rounded-xl flex items-center gap-2.5"
+          <div className="flex shrink-0 items-center gap-1.5">
+            {/* 今日を表示中は押せないので隠す(位置は保つ) */}
+            <button
+              type="button"
+              onClick={() => handleDateChange(new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()))}
+              className={`h-10 whitespace-nowrap rounded-[10px] px-2.5 text-sm leading-5 text-primary transition-colors hover:bg-muted active:bg-border ${!mounted || isToday ? 'invisible' : ''}`}
             >
-              <stat.icon className={cn("w-4 h-4 shrink-0", stat.color)} />
-              <div className="min-w-0">
-                <div className="text-base font-black tabular-nums leading-none">{Number(stat.value).toLocaleString()}</div>
-                <div className="text-[10px] font-bold text-secondary uppercase tracking-wider truncate">{stat.label}</div>
-              </div>
-            </motion.div>
-          ))}
+              今日に戻る
+            </button>
+            <button type="button" onClick={() => handleDateChange(subDays(date, 1))} disabled={!mounted} aria-label="前の日" className={dateNavButton}>
+              <ChevronLeft className="size-5" aria-hidden />
+            </button>
+            <button type="button" onClick={() => handleDateChange(addDays(date, 1))} disabled={!mounted} aria-label="次の日" className={dateNavButton}>
+              <ChevronRight className="size-5" aria-hidden />
+            </button>
+          </div>
         </div>
 
-        {/* Timeline */}
-        <div className="space-y-2">
-          {error && <div className="text-center p-8 text-rose-500 bg-rose-500/10 rounded-xl border border-rose-500/20">エラーが発生しました</div>}
+        <Stats
+          items={[
+            { label: '投稿', value: statValue(stats?.total_tweets) },
+            { label: 'ユーザー', value: statValue(stats?.total_users) },
+            { label: 'いいね', value: statValue(stats?.total_likes) },
+            { label: 'リポスト', value: statValue(stats?.total_reposts) },
+          ]}
+        />
 
-          {allRecords.map((record, idx) => (
-            <PostCard key={record.id} record={record as any} delay={Math.min(idx % 15, 8) * 0.03} />
-          ))}
-
-          {isLoadingMore && (
-            <div className="flex justify-center p-12">
-              <Loader2 className="w-10 h-10 animate-spin text-primary" />
-            </div>
-          )}
-
-          {!isLoadingMore && allRecords.length === 0 && (
-            <div className="text-center py-20 px-4 bg-card rounded-xl border border-dashed border-border">
-              <Calendar className="w-16 h-16 mx-auto mb-6 text-muted-foreground opacity-20" />
-              <h3 className="text-xl font-bold mb-2">投稿がありません</h3>
-              <p className="text-secondary">この日はまだ「おはツイ」が登録されていないようです。</p>
-            </div>
-          )}
-
-          <div ref={observerTarget} className="h-4" />
-        </div>
+        <PostList
+          feed={feed}
+          empty={
+            <EmptyState title="投稿がありません">この日はまだ「おはツイ」が登録されていないようです。</EmptyState>
+          }
+        />
       </main>
 
       <Footer />
 
-      {/* Back to Top */}
       <AnimatePresence>
         {showBackToTop && (
           <motion.button
-            initial={{ opacity: 0, y: 20, scale: 0.8 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 20, scale: 0.8 }}
-            whileHover={{ scale: 1.08 }}
-            whileTap={{ scale: 0.92 }}
-            transition={{ duration: 0.2 }}
-            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className="fixed bottom-6 right-6 p-4 bg-primary text-white rounded-full shadow-2xl shadow-primary/30"
+            type="button"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 8 }}
+            transition={{ duration: 0.15 }}
+            onClick={() =>
+              window.scrollTo({
+                top: 0,
+                behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+              })
+            }
+            aria-label="ページの先頭へ"
+            className="fixed bottom-5 right-4 inline-flex size-11 items-center justify-center rounded-full border border-border-strong bg-card shadow-lg shadow-black/20 hover:bg-muted"
           >
-            <ArrowUp className="w-6 h-6" />
+            <ArrowUp className="size-5" aria-hidden />
           </motion.button>
         )}
       </AnimatePresence>
 
-      {/* Info Modal */}
-      <AnimatePresence>
-        {showInfo && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="absolute inset-0 bg-background/80 backdrop-blur-sm"
-              onClick={() => setShowInfo(false)}
-            />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              transition={{ duration: 0.25 }}
-              className="bg-card border border-border w-full max-w-lg rounded-2xl shadow-2xl p-8 relative"
-            >
-              <h2 className="text-2xl font-black mb-6 flex items-center gap-3">
-                <HelpCircle className="text-primary" />
-                おはツイTimelineとは？
-              </h2>
-              <div className="space-y-4 text-secondary leading-relaxed">
-                <p>「おはツイKeeper」に登録されたみんなのおはようツイートを一覧できるタイムラインです。</p>
-                <div className="bg-muted p-4 rounded-2xl">
-                  <p className="text-sm font-bold text-foreground mb-1">目的</p>
-                  <p className="text-sm text-secondary">
-                    ユーザー同士が気軽にお互いの投稿を見つけ、朝の挨拶をより楽しく賑やかにすることが目的です。
-                  </p>
-                </div>
-                <div className="bg-muted p-4 rounded-2xl">
-                  <p className="text-sm font-bold text-foreground mb-1">参加方法</p>
-                  <p className="text-sm text-secondary">
-                    自分の「おはツイ」もここに表示させたい場合は、ダッシュボードからURLを登録してください！
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => setShowInfo(false)}
-                className="mt-8 w-full py-4 bg-primary text-white rounded-2xl font-bold shadow-lg shadow-primary/20"
-              >
-                閉じる
-              </button>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+      <InfoDialog open={showInfo} onClose={() => setShowInfo(false)} />
     </div>
   );
 }
 
 export default function TimelinePage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-background flex items-center justify-center"><Loader2 className="w-10 h-10 animate-spin text-primary" /></div>}>
+    <Suspense fallback={<div className="mx-auto max-w-3xl px-4 pt-20"><PostSkeleton /></div>}>
       <TimelineContent />
     </Suspense>
   );

@@ -1,7 +1,9 @@
 'use client';
 
-import { motion } from 'motion/react';
+import { useState } from 'react';
 import { Heart, Repeat, ExternalLink } from 'lucide-react';
+import { Avatar } from '@/components/Avatar';
+import { cn } from '@/lib/utils';
 
 function addUtm(url: string): string {
   if (!url || url.includes('utm_source=')) return url;
@@ -22,94 +24,96 @@ export type PostRecord = {
 
 type PostCardProps = {
   record: PostRecord;
-  delay?: number;
   hideProfileLink?: boolean;
 };
 
-export function PostCard({ record, delay = 0, hideProfileLink = false }: PostCardProps) {
+const actionClass =
+  'inline-flex h-8 min-w-8 items-center justify-center gap-1.5 rounded-lg px-2 text-xs leading-4 tabular-nums text-tertiary transition-colors hover:bg-muted active:bg-border';
+
+export function PostCard({ record, hideProfileLink = false }: PostCardProps) {
+  const [imageFailed, setImageFailed] = useState(false);
   const publicUuid = record.users?.public_uuid ?? undefined;
+  const name = record.author?.name;
   const screenName = record.author?.screen_name;
   const profileUrl = !hideProfileLink && publicUuid ? `https://ohatwikeeper.com/${publicUuid}` : undefined;
   const xUrl = screenName ? addUtm(`https://x.com/${screenName}`) : undefined;
+  const tweetId = record.url.split('/').pop();
+  const likes = Number(record.likes).toLocaleString();
+  const reposts = Number(record.reposts).toLocaleString();
+
+  const avatar = <Avatar src={record.author?.avatar_url} name={name} className="size-10 text-sm" />;
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25, delay }}
-      className="group bg-card border border-border rounded-xl overflow-hidden hover:border-primary/40 transition-colors"
-    >
-      <div className="p-3.5 flex gap-2.5">
-        <div className="shrink-0">
+    <article className="flex gap-3 py-4">
+      {profileUrl ? (
+        <a href={profileUrl} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden className="h-10 transition-opacity hover:opacity-80">
+          {avatar}
+        </a>
+      ) : (
+        avatar
+      )}
+      <div className="min-w-0 flex-1">
+        <div className="flex items-baseline gap-1.5">
           {profileUrl ? (
-            <a href={profileUrl} target="_blank" rel="noopener noreferrer">
-              <img
-                src={record.author?.avatar_url || ''}
-                alt=""
-                className="w-10 h-10 rounded-full hover:opacity-80 transition-opacity"
-              />
-            </a>
+            <a href={profileUrl} target="_blank" rel="noopener noreferrer" className="truncate text-[15px] font-bold leading-6 hover:underline">{name}</a>
           ) : (
-            <img
-              src={record.author?.avatar_url || ''}
-              alt=""
-              className="w-10 h-10 rounded-full"
-            />
+            <span className="truncate text-[15px] font-bold leading-6">{name}</span>
           )}
+          {xUrl ? (
+            <a href={xUrl} target="_blank" rel="noopener noreferrer" className="min-w-0 shrink-[2] truncate text-xs leading-4 text-tertiary transition-colors hover:text-primary">@{screenName}</a>
+          ) : (
+            <span className="min-w-0 shrink-[2] truncate text-xs leading-4 text-tertiary">@{screenName}</span>
+          )}
+          <span className="ml-auto shrink-0 whitespace-nowrap text-xs leading-4 text-tertiary">{record.relative_time}</span>
         </div>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-1.5 mb-0.5 flex-wrap">
-            {profileUrl ? (
-              <a href={profileUrl} target="_blank" rel="noopener noreferrer" className="font-bold text-[15px] truncate hover:underline">{record.author?.name}</a>
-            ) : (
-              <span className="font-bold text-[15px] truncate">{record.author?.name}</span>
-            )}
-            {xUrl ? (
-              <a href={xUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-secondary truncate hover:text-primary transition-colors">@{screenName}</a>
-            ) : (
-              <span className="text-xs text-secondary truncate">@{screenName}</span>
-            )}
-            <span className="text-xs text-secondary/70 shrink-0 ml-auto whitespace-nowrap">{record.relative_time}</span>
-          </div>
-          <p className="whitespace-pre-wrap leading-relaxed mb-2 text-[14px]">{record.text}</p>
+        <p className="mt-1 whitespace-pre-wrap text-[15px] leading-6 [overflow-wrap:anywhere]">{record.text}</p>
 
-          {record.image_url && (
-            <div className="mb-2 rounded-lg overflow-hidden border border-border bg-muted/50">
-              <img
-                src={record.image_url}
-                alt=""
-                className="w-full h-auto object-contain max-h-[440px]"
-              />
-            </div>
-          )}
-
-          <div className="flex items-center gap-1 -ml-2">
-            <a
-              href={addUtm(`https://x.com/intent/like?tweet_id=${record.url.split('/').pop()}`)}
-              target="_blank" rel="noopener"
-              className="flex items-center gap-1.5 px-2 py-1 rounded-md text-secondary hover:text-rose-500 hover:bg-rose-500/10 transition-colors"
-            >
-              <Heart className="w-3.5 h-3.5" />
-              <span className="text-xs font-bold tabular-nums">{Number(record.likes).toLocaleString()}</span>
-            </a>
-            <a
-              href={addUtm(`https://x.com/intent/retweet?tweet_id=${record.url.split('/').pop()}`)}
-              target="_blank" rel="noopener"
-              className="flex items-center gap-1.5 px-2 py-1 rounded-md text-secondary hover:text-emerald-500 hover:bg-emerald-500/10 transition-colors"
-            >
-              <Repeat className="w-3.5 h-3.5" />
-              <span className="text-xs font-bold tabular-nums">{Number(record.reposts).toLocaleString()}</span>
-            </a>
-            <a
-              href={addUtm(record.url)}
-              target="_blank" rel="noopener"
-              className="ml-auto p-1.5 text-secondary hover:text-primary transition-colors hover:bg-primary/10 rounded-md"
-            >
-              <ExternalLink className="w-3.5 h-3.5" />
-            </a>
+        {record.image_url && !imageFailed && (
+          <div className="mt-2 overflow-hidden rounded-[10px] border border-border bg-muted">
+            <img
+              src={record.image_url}
+              alt=""
+              loading="lazy"
+              onError={() => setImageFailed(true)}
+              className="h-auto max-h-[440px] w-full object-contain"
+            />
           </div>
+        )}
+        {record.image_url && imageFailed && (
+          <p className="mt-2 rounded-[10px] border border-dashed border-border-strong px-3 py-4 text-center text-xs text-tertiary">
+            画像を読み込めませんでした
+          </p>
+        )}
+
+        <div className="-mb-1 -ml-2 mt-1.5 flex items-center gap-1">
+          <a
+            href={addUtm(`https://x.com/intent/like?tweet_id=${tweetId}`)}
+            target="_blank" rel="noopener"
+            aria-label={`いいね ${likes}件（Xでいいねする）`}
+            className={cn(actionClass, 'hover:text-rose-500')}
+          >
+            <Heart className="size-4" aria-hidden />
+            {likes}
+          </a>
+          <a
+            href={addUtm(`https://x.com/intent/retweet?tweet_id=${tweetId}`)}
+            target="_blank" rel="noopener"
+            aria-label={`リポスト ${reposts}件（Xでリポストする）`}
+            className={cn(actionClass, 'hover:text-emerald-600')}
+          >
+            <Repeat className="size-4" aria-hidden />
+            {reposts}
+          </a>
+          <a
+            href={addUtm(record.url)}
+            target="_blank" rel="noopener"
+            aria-label="Xで投稿を開く"
+            className={cn(actionClass, 'ml-auto hover:text-primary')}
+          >
+            <ExternalLink className="size-4" aria-hidden />
+          </a>
         </div>
       </div>
-    </motion.div>
+    </article>
   );
 }
