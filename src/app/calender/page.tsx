@@ -150,7 +150,7 @@ export default function CalendarPage() {
             <button type="button" onClick={() => setYear((y) => y - 1)} disabled={!canGoPrev} aria-label="前の年" className={yearButton}>
               <ChevronLeft className="size-4" aria-hidden />
             </button>
-            <h2 className="w-14 text-center text-base font-bold leading-6 tabular-nums" aria-live="polite">{year}年</h2>
+            <h2 className="min-w-20 whitespace-nowrap text-center text-base font-bold leading-6 tabular-nums" aria-live="polite">{year}年</h2>
             <button type="button" onClick={() => setYear((y) => y + 1)} disabled={!canGoNext} aria-label="次の年" className={yearButton}>
               <ChevronRight className="size-4" aria-hidden />
             </button>
