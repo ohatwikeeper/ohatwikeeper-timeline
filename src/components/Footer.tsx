@@ -9,8 +9,12 @@ const LINKS = [
   { href: 'https://question.ohatwikeeper.com', label: '質問箱' },
   { href: 'https://status.ohatwikeeper.com', label: 'サービス稼働状況' },
   { href: 'https://discord.ohatwikeeper.com', label: 'お問い合わせ (Discord)' },
-  { href: 'mailto:contact@ohatwikeeper.com', label: 'お問い合わせ (メール)' },
 ];
+
+const LINK_CLASS = 'inline-flex h-8 items-center leading-4 transition-colors hover:text-primary';
+
+// Cloudflare rewrites mailto links in the HTML, which breaks hydration. email_off opts this one out.
+const MAIL_LINK = `<!--email_off--><a href="mailto:contact@ohatwikeeper.com" class="${LINK_CLASS}">お問い合わせ (メール)</a><!--/email_off-->`;
 
 export function Footer() {
   return (
@@ -19,11 +23,12 @@ export function Footer() {
         <ul className="flex flex-wrap gap-x-4 text-xs text-secondary">
           {LINKS.map((link) => (
             <li key={link.label}>
-              <a href={link.href} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center leading-4 transition-colors hover:text-primary">
+              <a href={link.href} target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>
                 {link.label}
               </a>
             </li>
           ))}
+          <li dangerouslySetInnerHTML={{ __html: MAIL_LINK }} />
         </ul>
         <div className="mt-3 flex items-center justify-between gap-3">
           <p className="text-[11px] leading-4 text-tertiary">
