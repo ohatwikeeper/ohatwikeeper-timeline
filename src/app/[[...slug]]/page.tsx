@@ -121,8 +121,8 @@ function TimelineContent() {
       <Header onShowInfo={() => setShowInfo(true)} />
 
       <main className="mx-auto max-w-3xl px-4 pt-5">
-        <div className="flex items-end justify-between gap-2 pb-4">
-          <div className="relative min-w-0">
+        <div className="flex flex-wrap items-end justify-between gap-2 pb-4">
+          <div className="relative">
             <p className="text-xs leading-4 text-tertiary tabular-nums">{mounted ? format(date, 'yyyy年') : '\u00a0'}</p>
             <h1 className="text-2xl font-bold leading-10 tracking-tight">
               <button
@@ -152,7 +152,7 @@ function TimelineContent() {
               className="pointer-events-none absolute bottom-0 left-0 h-px w-full opacity-0"
             />
           </div>
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="ml-auto flex shrink-0 items-center gap-1.5">
             {/* 今日を表示中は押せないので隠す(位置は保つ) */}
             <button
               type="button"

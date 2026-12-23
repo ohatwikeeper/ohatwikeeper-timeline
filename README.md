@@ -40,7 +40,7 @@
 ```text
 src/
 ├─ app/         ルーティング(ページ・API)
-├─ components/  共通コンポーネント(Header / Footer / PostCard)
+├─ components/  共通コンポーネント(Header / Footer / PostList など)
 └─ lib/         DB 接続・セッション・記録の取得
 prisma/         スキーマ
 public/         静的アセット

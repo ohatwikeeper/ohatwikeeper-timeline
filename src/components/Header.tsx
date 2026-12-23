@@ -25,7 +25,7 @@ type SessionUser = {
 };
 
 const iconButton =
-  'inline-flex size-9 items-center justify-center rounded-lg text-secondary transition-colors hover:bg-muted hover:text-foreground active:bg-border';
+  'inline-flex h-9 w-8 items-center justify-center rounded-lg min-[360px]:w-9 text-secondary transition-colors hover:bg-muted hover:text-foreground active:bg-border';
 
 export function Header({ onShowInfo }: HeaderProps) {
   const { data, mutate } = useSWR<{ user: SessionUser | null }>('/api/auth/session', fetcher);
@@ -39,8 +39,8 @@ export function Header({ onShowInfo }: HeaderProps) {
 
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-2 px-4">
-        <Link href="/" className="whitespace-nowrap text-[15px] font-extrabold leading-5 tracking-tight hover:text-primary transition-colors">
+      <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-1 px-3 sm:gap-2 sm:px-4">
+        <Link href="/" className="whitespace-nowrap text-[13px] min-[360px]:text-[15px] font-extrabold leading-5 tracking-tight hover:text-primary transition-colors">
           おはツイTimeline
         </Link>
 
@@ -128,7 +128,7 @@ export function Header({ onShowInfo }: HeaderProps) {
           ) : (
             <a
               href="https://ohatwikeeper.com/login?r=timeline"
-              className="ml-1.5 inline-flex h-9 items-center justify-center rounded-[10px] bg-primary px-3.5 text-sm font-bold leading-5 text-primary-foreground transition-opacity hover:opacity-85 active:opacity-75"
+              className="ml-1 inline-flex h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-[10px] bg-primary px-2.5 text-[13px] font-bold min-[360px]:px-3 min-[360px]:text-sm sm:px-3.5 leading-5 text-primary-foreground transition-opacity hover:opacity-85 active:opacity-75"
             >
               ログイン
             </a>
