@@ -14,6 +14,9 @@ const adapter = new PrismaMariaDb({
   connectionLimit: 5,
   idleTimeout: 30,
   connectTimeout: 5000,
+  // MySQL 8 (caching_sha2_password) needs the server's RSA key once its auth cache is cleared.
+  // Without this every connection fails after a database restart. Loopback only.
+  allowPublicKeyRetrieval: ['127.0.0.1', 'localhost'].includes(url.hostname),
   acquireTimeout: 15000,
   keepAliveDelay: 10000,
 });
