@@ -49,17 +49,19 @@ export function parseAuthor(json: string | null): Author {
   return author;
 }
 
+/** 公開 API の応答に整える。内部の user_id は返さない。 */
 export function formatRecord<T extends { author: string | null; date: Date | null; user_id: number; image_url: string | null; users?: { x_icon?: string | null } | null }>(record: T) {
+  const { user_id: userId, ...rest } = record;
   const author = parseAuthor(record.author);
   const actualTime = new Date(record.date ? record.date.getTime() - 9 * 60 * 60 * 1000 : new Date());
 
   const rawAvatar = record.users?.x_icon
     || author.avatar_url?.replace('_normal', '_200x200')
     || null;
-  author.avatar_url = toAvatarUrl(record.user_id, rawAvatar);
+  author.avatar_url = toAvatarUrl(userId, rawAvatar);
 
   return {
-    ...record,
+    ...rest,
     image_url: toTweetImgUrl(record.image_url),
     author,
     relative_time: formatDistanceToNow(actualTime, { addSuffix: true, locale: ja }),

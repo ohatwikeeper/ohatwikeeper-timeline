@@ -30,6 +30,7 @@ export async function GET(request: Request) {
       include: {
         users: { select: { public_uuid: true, x_icon: true } },
       },
+      omit: { uniqid: true, history_id: true },
       orderBy: { date: 'desc' },
       take: limit,
       skip: offset,
