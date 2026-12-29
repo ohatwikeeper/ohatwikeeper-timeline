@@ -42,14 +42,16 @@ export async function GET(request: NextRequest) {
     return noStoreRedirect(destination);
   }
 
-  // 使い捨てトークン: 検証成功時点で即削除
-  const [user] = await Promise.all([
-    prisma.users.findUnique({
-      where: { id: tokenRow.user_id },
-      select: { id: true, public_uuid: true, x_username: true, x_icon: true },
-    }),
-    prisma.cross_domain_tokens.delete({ where: { id: tokenRow.id } }),
-  ]);
+  // 使い捨てトークン: 自分の要求で削除できたときだけ、使用権を得たとみなす
+  const { count } = await prisma.cross_domain_tokens.deleteMany({ where: { id: tokenRow.id } });
+  if (count !== 1) {
+    return noStoreRedirect(destination);
+  }
+
+  const user = await prisma.users.findUnique({
+    where: { id: tokenRow.user_id },
+    select: { id: true, public_uuid: true, x_username: true, x_icon: true },
+  });
 
   if (!user) {
     return noStoreRedirect(destination);

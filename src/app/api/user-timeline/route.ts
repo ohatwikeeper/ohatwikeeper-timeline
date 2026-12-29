@@ -1,13 +1,14 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { formatRecord } from '@/lib/records';
+import { parseOffset } from '@/lib/params';
+import { formatRecord, parseAuthor } from '@/lib/records';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const publicUuid = searchParams.get('uuid');
-  const offset = parseInt(searchParams.get('offset') || '0', 10);
+  const offset = parseOffset(searchParams.get('offset'));
   const limit = 15;
 
   if (!publicUuid) {
@@ -51,7 +52,7 @@ export async function GET(request: Request) {
         Object.entries(stats).map(([k, v]) => [k, typeof v === 'bigint' ? Number(v) : v])
       );
 
-      const latestAuthor = records[0]?.author ? JSON.parse(records[0].author) : {};
+      const latestAuthor = parseAuthor(records[0]?.author ?? null);
       const rawAvatar = user.x_icon || latestAuthor.avatar_url?.replace('_normal', '_200x200') || null;
 
       profile = {
@@ -64,8 +65,8 @@ export async function GET(request: Request) {
     }
 
     return NextResponse.json({ records: formattedRecords, profile, hasMore: records.length === limit });
-  } catch (error: any) {
+  } catch (error) {
     console.error('User Timeline API Error:', error);
-    return NextResponse.json({ error: 'Failed to fetch user timeline', details: error.message }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to fetch user timeline' }, { status: 500 });
   }
 }

@@ -1,14 +1,19 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { isDateString, parseOffset, todayInJapan } from '@/lib/params';
 import { formatRecord } from '@/lib/records';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const dateStr = searchParams.get('date') || new Date().toISOString().split('T')[0];
-  const offset = parseInt(searchParams.get('offset') || '0', 10);
+  const dateStr = searchParams.get('date') || todayInJapan();
+  const offset = parseOffset(searchParams.get('offset'));
   const limit = 15;
+
+  if (!isDateString(dateStr)) {
+    return NextResponse.json({ error: 'date must be a valid date (YYYY-MM-DD)' }, { status: 400 });
+  }
 
   try {
     const searchStart = new Date(`${dateStr}T00:00:00Z`);
@@ -51,8 +56,8 @@ export async function GET(request: Request) {
     ) : null;
 
     return NextResponse.json({ records: formattedRecords, stats: safeStats, hasMore: records.length === limit });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Timeline API Error:', error);
-    return NextResponse.json({ error: 'Failed to fetch timeline', details: error.message }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to fetch timeline' }, { status: 500 });
   }
 }

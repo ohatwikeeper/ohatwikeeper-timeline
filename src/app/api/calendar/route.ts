@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { isDateString } from '@/lib/params';
 
 export const dynamic = 'force-dynamic';
 
@@ -8,7 +9,7 @@ export async function GET(request: Request) {
   const rangeStart = searchParams.get('start');
   const rangeEnd = searchParams.get('end');
 
-  if (!rangeStart || !rangeEnd || !/^\d{4}-\d{2}-\d{2}$/.test(rangeStart) || !/^\d{4}-\d{2}-\d{2}$/.test(rangeEnd)) {
+  if (!rangeStart || !rangeEnd || !isDateString(rangeStart) || !isDateString(rangeEnd)) {
     return NextResponse.json({ error: 'start and end (YYYY-MM-DD) are required' }, { status: 400 });
   }
 
@@ -32,8 +33,8 @@ export async function GET(request: Request) {
     }));
 
     return NextResponse.json({ start: rangeStart, end: rangeEnd, days });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Calendar API Error:', error);
-    return NextResponse.json({ error: 'Failed to fetch calendar', details: error.message }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to fetch calendar' }, { status: 500 });
   }
 }

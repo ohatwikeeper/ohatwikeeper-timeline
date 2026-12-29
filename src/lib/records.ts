@@ -37,8 +37,20 @@ export function toAvatarUrl(userId: number, url: string | null): string | null {
   return IMG_CDN_BASE + key;
 }
 
+type Author = { name?: string; screen_name?: string; avatar_url?: string | null };
+
+/** 壊れた JSON やオブジェクト以外の値は、空の投稿者として扱う。 */
+export function parseAuthor(json: string | null): Author {
+  let value: unknown;
+  try { value = JSON.parse(json || '{}'); } catch { return {}; }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  const author = value as Author;
+  if (typeof author.avatar_url !== 'string') author.avatar_url = null;
+  return author;
+}
+
 export function formatRecord<T extends { author: string | null; date: Date | null; user_id: number; image_url: string | null; users?: { x_icon?: string | null } | null }>(record: T) {
-  const author = JSON.parse(record.author || '{}');
+  const author = parseAuthor(record.author);
   const actualTime = new Date(record.date ? record.date.getTime() - 9 * 60 * 60 * 1000 : new Date());
 
   const rawAvatar = record.users?.x_icon
