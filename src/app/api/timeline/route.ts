@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { PUBLIC_API_CACHE } from '@/lib/cache';
 import { prisma } from '@/lib/prisma';
 import { isDateString, parseOffset, todayInJapan } from '@/lib/params';
 import { formatRecord } from '@/lib/records';
@@ -56,7 +57,7 @@ export async function GET(request: Request) {
       Object.entries(stats).map(([k, v]) => [k, typeof v === 'bigint' ? Number(v) : v])
     ) : null;
 
-    return NextResponse.json({ records: formattedRecords, stats: safeStats, hasMore: records.length === limit });
+    return NextResponse.json({ records: formattedRecords, stats: safeStats, hasMore: records.length === limit }, { headers: PUBLIC_API_CACHE });
   } catch (error) {
     console.error('Timeline API Error:', error);
     return NextResponse.json({ error: 'Failed to fetch timeline' }, { status: 500 });

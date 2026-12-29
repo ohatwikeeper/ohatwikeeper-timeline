@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { PUBLIC_API_CACHE } from '@/lib/cache';
 import { prisma } from '@/lib/prisma';
 import { parseOffset } from '@/lib/params';
 import { formatRecord, parseAuthor } from '@/lib/records';
@@ -22,7 +23,7 @@ export async function GET(request: Request) {
     });
 
     if (!user || !user.is_public) {
-      return NextResponse.json({ error: 'User not found', records: [] });
+      return NextResponse.json({ error: 'User not found', records: [] }, { headers: PUBLIC_API_CACHE });
     }
 
     const records = await prisma.records.findMany({
@@ -65,7 +66,7 @@ export async function GET(request: Request) {
       };
     }
 
-    return NextResponse.json({ records: formattedRecords, profile, hasMore: records.length === limit });
+    return NextResponse.json({ records: formattedRecords, profile, hasMore: records.length === limit }, { headers: PUBLIC_API_CACHE });
   } catch (error) {
     console.error('User Timeline API Error:', error);
     return NextResponse.json({ error: 'Failed to fetch user timeline' }, { status: 500 });
