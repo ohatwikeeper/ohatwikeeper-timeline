@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { PUBLIC_API_CACHE } from '@/lib/cache';
 import { prisma } from '@/lib/prisma';
 import { isDateString } from '@/lib/params';
 
@@ -32,7 +33,7 @@ export async function GET(request: Request) {
       total_users: Number(row.total_users),
     }));
 
-    return NextResponse.json({ start: rangeStart, end: rangeEnd, days });
+    return NextResponse.json({ start: rangeStart, end: rangeEnd, days }, { headers: PUBLIC_API_CACHE });
   } catch (error) {
     console.error('Calendar API Error:', error);
     return NextResponse.json({ error: 'Failed to fetch calendar' }, { status: 500 });
