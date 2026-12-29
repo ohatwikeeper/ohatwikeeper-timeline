@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // next dev が作業ツリーに指示ファイルを書き出さないようにする
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   async rewrites() {
     return [
       {
