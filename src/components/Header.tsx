@@ -10,6 +10,7 @@ import {
 import { cn } from '@/lib/utils';
 import { toggleTheme } from '@/hooks/use-theme';
 import { fetcher } from '@/lib/fetcher';
+import { LOGIN_PATH } from '@/lib/links';
 import { Avatar } from '@/components/Avatar';
 import { Menu, menuItemClass } from '@/components/Menu';
 
@@ -127,7 +128,7 @@ export function Header({ onShowInfo }: HeaderProps) {
             </Menu>
           ) : (
             <a
-              href="https://ohatwikeeper.com/login?r=timeline"
+              href={LOGIN_PATH}
               className="ml-1 inline-flex h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-[10px] bg-primary px-2.5 text-[13px] font-bold min-[360px]:px-3 min-[360px]:text-sm sm:px-3.5 leading-5 text-primary-foreground transition-opacity hover:opacity-85 active:opacity-75"
             >
               ログイン
