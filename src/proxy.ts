@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { noStoreRedirect } from '@/lib/redirect';
 
 export function proxy(request: NextRequest) {
   const { searchParams, pathname } = request.nextUrl;
@@ -7,8 +8,10 @@ export function proxy(request: NextRequest) {
   if (authToken && pathname !== '/api/auth/sso') {
     const ssoUrl = new URL('/api/auth/sso', request.url);
     ssoUrl.searchParams.set('auth_token', authToken);
+    const state = searchParams.get('state');
+    if (state) ssoUrl.searchParams.set('state', state);
     ssoUrl.searchParams.set('redirect', pathname);
-    return NextResponse.redirect(ssoUrl);
+    return noStoreRedirect(ssoUrl);
   }
 
   return NextResponse.next();
