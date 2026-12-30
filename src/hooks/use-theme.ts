@@ -1,11 +1,11 @@
 'use client';
 
-const STORAGE_KEY = 'theme';
+import { THEME_KEY } from '@/lib/theme';
 
 function apply(theme: 'light' | 'dark') {
   document.documentElement.setAttribute('data-theme', theme);
   try {
-    localStorage.setItem(STORAGE_KEY, theme);
+    localStorage.setItem(THEME_KEY, theme);
   } catch {
     // 保存できない環境では、この表示の間だけ切り替える
   }
