@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Noto_Sans_JP } from "next/font/google";
+import Script from "next/script";
 import { Providers } from "@/components/Providers";
+import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -47,22 +49,12 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ja" className={`${geistSans.variable} ${notoSansJp.variable}`} suppressHydrationWarning>
-      <head>
-        {/* ダークモードのチラつき防止: レンダリング前にlocalStorageを読んでdata-themeを設定 */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('theme');document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark');}catch(e){}})();`,
-          }}
-        />
-        <script defer src="https://umami.lapius7.com/script.js" data-website-id="9dbf2a05-da47-45b9-8824-4094246112ab"></script>
-        <script
-          src="https://analytics.lapius7.com/api/script.js"
-          data-site-id="71eb9ed5bd29"
-          defer
-        ></script>
-      </head>
       <body className="antialiased">
+        {/* 最初の描画の前にテーマを付ける。<head> には配信の途中で script が足され、React の照合とずれるので、body の先頭に置く */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <Providers>{children}</Providers>
+        <Script src="https://umami.lapius7.com/script.js" data-website-id="9dbf2a05-da47-45b9-8824-4094246112ab" />
+        <Script src="https://analytics.lapius7.com/api/script.js" data-site-id="71eb9ed5bd29" />
       </body>
     </html>
   );
