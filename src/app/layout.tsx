@@ -53,7 +53,6 @@ export default function RootLayout({
         {/* 最初の描画の前にテーマを付ける。<head> には配信の途中で script が足され、React の照合とずれるので、body の先頭に置く */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <Providers>{children}</Providers>
-        <Script src="https://umami.lapius7.com/script.js" data-website-id="9dbf2a05-da47-45b9-8824-4094246112ab" />
         <Script src="https://analytics.lapius7.com/api/script.js" data-site-id="71eb9ed5bd29" />
       </body>
     </html>
